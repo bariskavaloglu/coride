@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B6B58">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CoRide">
+<meta name="description" content="CoRide: students driving to Işık University Şile campus share empty seats and split only the fuel cost.">
+<title>CoRide</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+:root{
+  --bg:#F7F7F3; --surface:#FFFFFF; --ink:#15202B; --muted:#4A5560; --line:#E3E4DE; --line-strong:#D9DBD3;
+  --accent:#0B6B58; --accent-ink:#08513F; --accent-soft:#E3F1EC;
+  --amber-soft:#FFF4DE; --amber-line:#F2D49B; --amber-ink:#5C3D07;
+  --plum-soft:#F3E8F6; --plum-ink:#6B2A7A; --danger:#A1281D; --stage:#E4E6DF;
+  --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--stage);font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;display:flex;justify-content:center;align-items:center;gap:56px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent)}
+.app{width:100%;max-width:430px;height:100dvh;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden}
+.screen{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(20px + var(--safe-t)) 20px 24px;display:flex;flex-direction:column;gap:16px;animation:in .22s ease-out}
+@keyframes in{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+.side{display:none}
+@media (min-width:900px) and (min-height:720px){
+  .app{height:min(880px,calc(100dvh - 48px));border-radius:40px;box-shadow:0 0 0 11px #15202B,0 40px 80px rgba(21,32,43,.28)}
+  .side{display:flex;flex-direction:column;gap:18px;max-width:300px}
+}
+.side h2{margin:0;font-size:34px;font-weight:800;letter-spacing:-.6px;line-height:1.1}
+.side p{margin:0;color:var(--muted);line-height:1.55;font-size:15px}
+.qr{width:168px;height:168px;background:#fff;border-radius:18px;padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.qr img,.qr canvas{width:100%!important;height:100%!important}
+
+.row{display:flex;align-items:center;gap:12px}
+.col{display:flex;flex-direction:column;gap:2px}
+.between{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.5px}
+.eyebrow{font-size:14px;color:var(--muted)}
+.label{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.muted{color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.ride{color:inherit;text-decoration:none;text-align:left;width:100%;font:inherit;transition:transform .12s}
+.ride:active{transform:scale(.985)}
+.avatar{width:44px;height:44px;border-radius:22px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;flex:none}
+.price{font-size:18px;font-weight:800}
+.time{font-size:20px;font-weight:800;letter-spacing:-.3px;min-width:58px}
+.pill{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:13px;font-size:12px;font-weight:700;background:#EEF0F3;color:#374151}
+.pill.green{background:var(--accent-soft);color:var(--accent)}
+.pill.plum{background:var(--plum-soft);color:var(--plum-ink)}
+.pill.red{background:#FBE7E4;color:var(--danger)}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;background:#E9EAE4;border-radius:14px}
+.seg button{height:44px;border:none;border-radius:11px;background:transparent;color:var(--muted);font-weight:700;font-size:14px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:54px;border-radius:16px;border:none;background:var(--accent);color:#fff;font-weight:700;font-size:16px;width:100%;text-decoration:none}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line-strong)}
+.btn.danger{background:#fff;color:var(--danger);border:1px solid var(--line-strong)}
+.iconbtn{width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.banner{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:16px;background:var(--amber-soft);border:1px solid var(--amber-line);color:var(--amber-ink);font-size:14px;line-height:1.4;width:100%;text-align:left}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted)}
+.input{height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--bg);font-size:15px;font-weight:600;color:var(--ink);width:100%}
+.input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+textarea.input{height:72px;padding:10px 12px;resize:none}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stepper{display:flex;align-items:center;gap:14px}
+.stepper button{width:44px;height:44px;border-radius:22px;border:1px solid var(--line-strong);background:#fff;font-size:20px;font-weight:700}
+.stepper span{font-size:20px;font-weight:800;min-width:16px;text-align:center}
+.check{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;color:var(--ink);min-height:44px}
+.check input{width:22px;height:22px;accent-color:var(--accent)}
+.share{background:var(--accent-soft);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:6px;color:var(--accent-ink)}
+.share b{font-size:26px;font-weight:800}
+.stop{display:flex;gap:14px}
+.stop .rail{width:16px;display:flex;flex-direction:column;align-items:center}
+.stop .dot{width:14px;height:14px;border-radius:7px;background:#fff;border:3px solid var(--accent);flex:none}
+.stop .dot.solid{background:var(--accent)}
+.stop .line{width:2px;flex:1;min-height:26px;background:#CFE4DC}
+.stop .txt{padding-bottom:14px;margin-top:-3px;font-size:15px;font-weight:700}
+.kv{display:flex;justify-content:space-between;font-size:14px}
+.kv span:first-child{color:var(--muted)}
+.empty{text-align:center;padding:32px 12px;color:var(--muted);display:flex;flex-direction:column;gap:10px;align-items:center}
+.nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 8px calc(10px + var(--safe-b));background:#fff;border-top:1px solid var(--line)}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border:none;background:none;color:var(--muted);font-size:12px;font-weight:600}
+.nav button[aria-current=page]{color:var(--accent);font-weight:800}
+.foot{padding:12px 20px calc(16px + var(--safe-b));background:#fff;border-top:1px solid var(--line)}
+.toast{position:absolute;left:16px;right:16px;bottom:96px;background:var(--ink);color:#fff;border-radius:14px;padding:14px 16px;font-size:14px;font-weight:600;z-index:10;animation:in .2s ease-out}
+.skeleton{height:132px;border-radius:18px;background:linear-gradient(90deg,#EEEFEA,#F6F6F2,#EEEFEA);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.auth{padding:calc(18px + var(--safe-t)) 24px calc(12px + var(--safe-b));gap:16px;justify-content:center}
+.feats{display:flex;flex-direction:column;gap:10px;padding:14px 16px;background:#fff;border:1px solid var(--line);border-radius:16px}
+.feat{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600}
+.feat i{width:32px;height:32px;border-radius:10px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;flex:none}
+@media (max-height:800px){.auth .feats{display:none}}
+.auth .input{height:44px}
+.auth .btn{height:48px}
+.auth .seg button{height:38px}
+.auth .field{gap:5px}
+@media (max-height:700px){.auth .sub{display:none}.auth{gap:12px}}
+.doclinks{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:center;padding:8px 0 4px;font-size:13px;color:var(--muted)}
+.mini-link{border:none;background:none;padding:0;color:var(--accent);font-size:13px;font-weight:700}
+.demobar{display:flex;align-items:center;gap:10px;padding:calc(8px + var(--safe-t)) 16px 8px;background:var(--amber-soft);border-bottom:1px solid var(--amber-line);color:var(--amber-ink);font-size:13px;font-weight:600}
+.demobar span{flex:1}
+.demobar button{border:1px solid var(--amber-line);background:#fff;color:var(--amber-ink);border-radius:10px;height:32px;padding:0 12px;font-size:13px;font-weight:700}
+.linkbtn{border:none;background:none;color:var(--accent);font-weight:700;font-size:14px;padding:10px 4px;text-decoration:underline;text-underline-offset:3px}
+.inline-link{border:none;background:none;padding:0;color:var(--accent);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line-strong)}
+.sheet-wrap{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:flex-end}
+.sheet-backdrop{position:absolute;inset:0;border:none;background:rgba(21,32,43,.45);animation:fade .2s ease-out}
+.sheet{position:relative;background:var(--bg);border-radius:24px 24px 0 0;max-height:88%;display:flex;flex-direction:column;animation:up .25s ease-out}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px 10px}
+.sheet-head h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.4px}
+.sheet-body{overflow-y:auto;padding:4px 20px 12px;display:flex;flex-direction:column;gap:14px}
+.sheet-body h3{margin:0 0 4px;font-size:15px;font-weight:800}
+.sheet-body p,.sheet-body li{margin:0;font-size:14px;line-height:1.55;color:#2B3742}
+.sheet-body ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.sheet-foot{padding:10px 20px calc(16px + var(--safe-b));border-top:1px solid var(--line);background:#fff}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--accent);display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+<aside class="side" aria-label="About this prototype">
+  <div class="row"><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14M6 17l1.5-5h9L18 17"/><circle cx="8" cy="17.5" r="1.5"/><circle cx="16" cy="17.5" r="1.5"/><path d="M9 12V9a3 3 0 0 1 6 0v3"/></svg></div><b style="font-size:20px">CoRide</b></div>
+  <h2>Ride to campus together. Split only the fuel.</h2>
+  <p>A non-profit carpool app for Işık University Şile campus. Scan to open it on your phone, then choose “Add to Home Screen”.</p>
+  <div class="qr" id="qr" role="img" aria-label="QR code linking to this app"></div>
+</aside>
+
+<main class="app" id="app" aria-live="polite"></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getFirestore, collection, query, where, orderBy, onSnapshot, addDoc, doc, runTransaction, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, updateProfile, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC-ruG3pyFZV2SczKNFS4fYnz3FdNtvMis",
+  authDomain: "coride-isik.firebaseapp.com",
+  projectId: "coride-isik",
+  storageBucket: "coride-isik.firebasestorage.app",
+  messagingSenderId: "1063159221849",
+  appId: "1:1063159221849:web:c6b340477dc66c4fe1ab48"
+};
+const fbApp = initializeApp(firebaseConfig);
+const db = getFirestore(fbApp);
+const auth = getAuth(fbApp);
+const ridesCol = collection(db, 'rides');
+
+/* ---------- constants ---------- */
+const FUEL_PRICE = 76;            // TL per litre, petrol, İstanbul (late Oct 2026)
+const FUEL_NOTE = 'İstanbul petrol, Oct 2026';
+const CAMPUS = 'Şile Campus';
+// Approximate road distance from each district to Işık University Şile campus (km).
+const AREAS = { 'Bakırköy':98,'Beşiktaş':80,'Beykoz':55,'Çekmeköy':48,'Fatih':88,'Kadıköy':72,'Kağıthane':82,'Kartal':75,'Maltepe':72,'Pendik':75,'Sancaktepe':55,'Sarıyer':88,'Şile':12,'Şişli':80,'Ataşehir':65,'Ümraniye':58,'Üsküdar':70 };
+const AREA_NAMES = Object.keys(AREAS).sort((a,b)=>a.localeCompare(b,'tr'));
+const EMAIL_RE = /^[^\s@]+@(isik|isikun)\.edu\.tr$/i;
+
+/* ---------- helpers ---------- */
+const $app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const isoDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = () => isoDate(new Date());
+const tomorrow = () => { const d = new Date(); d.setDate(d.getDate()+1); return isoDate(d); };
+const fmtDate = s => { const [y,m,d] = s.split('-').map(Number); const dt = new Date(y,m-1,d); if (s===today()) return 'Today'; if (s===tomorrow()) return 'Tomorrow'; return dt.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}); };
+const initials = n => n.trim().split(/\s+/).slice(0,2).map(w=>w[0]?.toLocaleUpperCase('tr')).join('') || '?';
+const shortName = n => { const p = n.trim().split(/\s+/); return p.length>1 ? `${p[0]} ${p[p.length-1][0]}.` : p[0]; };
+const totalFuel = r => r.distanceKm * r.consumption / 100 * FUEL_PRICE;
+const shareOf = r => Math.round(totalFuel(r) / (r.seatsTotal + 1));
+const seatsLeft = r => r.seatsTotal - (r.passengers?.length || 0);
+const stopsList = r => (r.stops || '').split(',').map(s=>s.trim()).filter(Boolean);
+const routeLine = r => r.dir==='to' ? `${r.area} → ${CAMPUS}` : `${CAMPUS} → ${r.area}`;
+const icon = {
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  list:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  back:'<path d="M15 6l-6 6 6 6"/>',
+  chev:'<path d="M9 6l6 6-6 6"/>',
+  people:'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.5A5 5 0 0 1 21 19"/>',
+  car:'<path d="M5 17h14M6 17l1.5-5h9L18 17"/><circle cx="8" cy="17.5" r="1.5"/><circle cx="16" cy="17.5" r="1.5"/><path d="M9 12V9a3 3 0 0 1 6 0v3"/>',
+  check:'<path d="M5 12l5 5 9-10"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'
+};
+const svg = (name, size=22, stroke='currentColor', w=2) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon[name]}</svg>`;
+
+/* ---------- state ---------- */
+const store = { get(k,d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch{ return d; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} } };
+const S = {
+  me: null,                 // { uid, name, email } once signed in AND verified
+  authReady: false, authMode: 'signin', pendingEmail: '', sheet: null,
+  screen: 'find', rideId: null, dir: 'to', area: 'all',
+  rides: [], loaded: false, error: null, busy: false,
+  draft: null
+};
+const isMe = r => S.me && r.driverUid === S.me.uid;
+const iJoined = r => S.me && (r.passengerUids||[]).includes(S.me.uid);
+const freshDraft = () => ({ dir:'to', area:'Şişli', stops:'', date: tomorrow(), time:'07:30', seatsTotal:3, consumption:'6.5', car:'', womenOnly:false, note:'' });
+
+// In-app navigation with browser history, so the phone's Back button moves between screens
+// instead of leaving the site.
+function go(screen, extra={}, mode='push') {
+  Object.assign(S, {screen}, extra);
+  const depth = (history.state?.depth || 0) + (mode === 'push' ? 1 : 0);
+  const st = { screen, rideId: S.rideId, depth };
+  if (mode === 'push') history.pushState(st, ''); else if (mode === 'replace') history.replaceState(st, '');
+  render(); $app.querySelector('.screen')?.scrollTo(0,0);
+}
+function goBack() { if ((history.state?.depth || 0) > 0) history.back(); else go('find', {}, 'replace'); }
+window.addEventListener('popstate', e => {
+  if (!S.me) return;
+  const st = e.state || { screen:'find', depth:0 };
+  go(st.screen || 'find', { rideId: st.rideId || null }, 'none');
+});
+history.replaceState({ screen:'find', depth:0 }, '');
+const backBtn = () => `<button class="iconbtn" data-back="1" aria-label="Back">${svg('back',20)}</button>`;
+let toastTimer;
+function toast(msg) { document.querySelector('.toast')?.remove(); const t = document.createElement('div'); t.className='toast'; t.role='status'; t.textContent=msg; $app.appendChild(t); clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.remove(), 3200); }
+
+/* ---------- demo mode: sample data kept in memory only, never saved ---------- */
+const isDemo = () => S.me?.uid === 'demo';
+function demoSeed() {
+  const plus = n => { const d = new Date(); d.setDate(d.getDate()+n); return isoDate(d); };
+  const d1 = plus(1), d2 = plus(2);
+  const mk = (id, o) => ({ id, cancelled:false, passengers:[], passengerUids:[], stops:'', car:'', note:'', womenOnly:false, ...o, distanceKm: AREAS[o.area] });
+  return [
+    mk('demo1', { driverUid:'d1', driverName:'Deniz Aksoy', dir:'to', area:'Şişli', stops:'Mecidiyeköy, Ümraniye', date:d1, time:'07:15', seatsTotal:3, consumption:6.5, car:'Renault Clio', note:'Meeting at Mecidiyeköy metro, exit 2. No smoking please.', passengers:[{uid:'p1', name:'Ece Kaya'}], passengerUids:['p1'] }),
+    mk('demo2', { driverUid:'d2', driverName:'Kerem Tunç', dir:'to', area:'Kadıköy', stops:'Ataşehir', date:d1, time:'07:40', seatsTotal:3, consumption:6, car:'Fiat Egea' }),
+    mk('demo3', { driverUid:'d3', driverName:'Selin Öztürk', dir:'to', area:'Üsküdar', stops:'Çekmeköy', date:d2, time:'08:10', seatsTotal:2, consumption:5.5, car:'Toyota Corolla', womenOnly:true }),
+    mk('demo4', { driverUid:'d4', driverName:'Emre Yıldız', dir:'to', area:'Ümraniye', date:d2, time:'08:30', seatsTotal:1, consumption:7, car:'VW Golf', passengers:[{uid:'p2', name:'Mert Can'}], passengerUids:['p2'] }),
+    mk('demo5', { driverUid:'d1', driverName:'Deniz Aksoy', dir:'from', area:'Şişli', stops:'Ümraniye, Mecidiyeköy', date:d1, time:'17:30', seatsTotal:3, consumption:6.5, car:'Renault Clio' }),
+    mk('demo6', { driverUid:'d5', driverName:'Ece Kaya', dir:'from', area:'Kartal', stops:'Sultanbeyli', date:d1, time:'16:00', seatsTotal:3, consumption:6.2, car:'VW Polo' })
+  ];
+}
+function startDemo() {
+  S.me = { uid:'demo', name:'Demo Student', email:'demo account (no e-mail)' };
+  S.rides = demoSeed(); S.loaded = true; S.error = null; S.screen = 'find'; S.draft = null;
+  history.replaceState({ screen:'find', depth:0 }, '');
+  render(); toast('Demo mode: sample rides, nothing is saved.');
+}
+function exitDemo() { S.me = null; S.rides = []; S.loaded = false; S.screen = 'find'; S.authMode = 'signin'; history.replaceState({ screen:'find', depth:0 }, ''); render(); }
+function demoSet(id, fn) { S.rides = S.rides.map(r => r.id === id ? fn({ ...r }) : r).filter(r => !r.cancelled); }
+
+/* ---------- data ---------- */
+let unsub = null;
+function subscribe() {
+  if (unsub || isDemo()) return;
+  const q = query(ridesCol, where('date','>=', today()), orderBy('date'));
+  unsub = onSnapshot(q, snap => {
+    S.rides = snap.docs.map(d => ({ id:d.id, ...d.data() }))
+      .filter(r => !r.cancelled && r.driverUid)
+      .sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
+    S.loaded = true; S.error = null;
+    if (!S.busy) render();
+  }, err => { S.error = err.message; S.loaded = true; render(); });
+}
+
+async function join(id) {
+  if (isDemo()) {
+    const r = S.rides.find(x => x.id === id);
+    if (!r) return toast('This ride no longer exists.');
+    if (r.passengerUids.length >= r.seatsTotal) return toast('Sorry, this ride is full.');
+    demoSet(id, x => ({ ...x, passengers:[...x.passengers, { uid:'demo', name:S.me.name }], passengerUids:[...x.passengerUids, 'demo'] }));
+    render(); return toast('You joined the ride! (demo)');
+  }
+  S.busy = true; render();
+  try {
+    await runTransaction(db, async tx => {
+      const ref = doc(db,'rides',id); const snap = await tx.get(ref);
+      if (!snap.exists()) throw new Error('This ride no longer exists.');
+      const r = snap.data();
+      if (r.cancelled) throw new Error('The driver cancelled this ride.');
+      const ps = r.passengers || [], ids = r.passengerUids || [];
+      if (ids.includes(S.me.uid)) return;
+      if (r.driverUid === S.me.uid) throw new Error('This is your own ride.');
+      if (ids.length >= r.seatsTotal) throw new Error('Sorry, this ride is full.');
+      tx.update(ref, { passengers: [...ps, { uid:S.me.uid, name:S.me.name }], passengerUids: [...ids, S.me.uid] });
+    });
+    toast('You joined the ride!');
+  } catch(e) { toast(e.message || 'Could not join. Try again.'); }
+  S.busy = false; render();
+}
+async function leave(id) {
+  if (isDemo()) {
+    demoSet(id, x => ({ ...x, passengers:x.passengers.filter(p => p.uid !== 'demo'), passengerUids:x.passengerUids.filter(u => u !== 'demo') }));
+    render(); return toast('You left the ride. (demo)');
+  }
+  S.busy = true; render();
+  try {
+    await runTransaction(db, async tx => {
+      const ref = doc(db,'rides',id); const snap = await tx.get(ref);
+      const r = snap.data();
+      tx.update(ref, {
+        passengers: (r.passengers || []).filter(p => p.uid !== S.me.uid),
+        passengerUids: (r.passengerUids || []).filter(id => id !== S.me.uid)
+      });
+    });
+    toast('You left the ride.');
+  } catch(e) { toast('Could not leave. Try again.'); }
+  S.busy = false; render();
+}
+async function cancelRide(id) {
+  if (isDemo()) { demoSet(id, x => ({ ...x, cancelled:true })); toast('Ride cancelled. (demo)'); return go('mine', {}, 'replace'); }
+  S.busy = true; render();
+  try { await updateDoc(doc(db,'rides',id), { cancelled:true }); toast('Ride cancelled.'); S.busy=false; go('mine', {}, 'replace'); }
+  catch(e) { toast('Could not cancel. Try again.'); S.busy=false; render(); }
+}
+async function publish() {
+  const d = S.draft; const err = validateDraft(d);
+  if (err) { toast(err); return; }
+  const ride = {
+      driverUid: S.me.uid, driverName: S.me.name,
+      dir: d.dir, area: d.area, stops: d.stops.trim(), date: d.date, time: d.time,
+      seatsTotal: d.seatsTotal, consumption: Number(String(d.consumption).replace(',','.')),
+      distanceKm: AREAS[d.area], car: d.car.trim(), womenOnly: !!d.womenOnly, note: d.note.trim(),
+      passengers: [], passengerUids: [], cancelled: false
+  };
+  if (isDemo()) {
+    S.rides = [...S.rides, { ...ride, id:'demo' + Date.now() }].sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
+    S.draft = null; toast('Your ride is live! (demo, not saved)'); return go('find', { dir: d.dir }, 'replace');
+  }
+  S.busy = true; render();
+  try {
+    await addDoc(ridesCol, { ...ride, createdAt: serverTimestamp() });
+    S.draft = null; S.busy = false; toast('Your ride is live!'); go('find', { dir: d.dir }, 'replace');
+  } catch(e) { S.busy = false; toast('Could not publish. Check your connection.'); render(); }
+}
+function validateDraft(d) {
+  const c = Number(String(d.consumption).replace(',','.'));
+  if (!d.date || d.date < today()) return 'Pick today or a future date.';
+  if (!/^[0-2]\d:[0-5]\d$/.test(d.time)) return 'Enter a valid time.';
+  if (!(c >= 3 && c <= 15)) return 'Consumption should be between 3 and 15 L/100 km.';
+  if (d.stops.length > 80 || d.car.length > 40 || d.note.length > 120) return 'Some fields are too long.';
+  return null;
+}
+
+/* ---------- views ---------- */
+function nav(active) {
+  const item = (id, ic, label) => `<button data-go="${id}" ${active===id?'aria-current="page"':''}>${svg(ic)}${label}</button>`;
+  return `<nav class="nav" aria-label="Main">${item('find','search','Find')}${item('post','plus','Post ride')}${item('mine','list','My rides')}${item('profile','user','Profile')}</nav>`;
+}
+function rideCard(r) {
+  const left = seatsLeft(r);
+  const tags = [
+    `<span class="pill ${left>0?'green':'red'}">${left>0 ? `${left} seat${left>1?'s':''} left` : 'Full'}</span>`,
+    r.womenOnly ? '<span class="pill plum">Women-only</span>' : '',
+    isMe(r) ? '<span class="pill">Your ride</span>' : '',
+    iJoined(r) ? '<span class="pill green">Joined</span>' : ''
+  ].join('');
+  const via = stopsList(r);
+  return `<button class="card ride" data-ride="${esc(r.id)}">
+    <div class="row">
+      <div class="avatar">${esc(initials(r.driverName))}</div>
+      <div class="col" style="flex:1;min-width:0"><b style="font-size:15px">${esc(shortName(r.driverName))}</b><span class="muted" style="font-size:13px">${esc(r.car || 'Car')} · ${esc(fmtDate(r.date))}</span></div>
+      <div class="col" style="align-items:flex-end"><span class="price">${shareOf(r)} TL</span><span class="muted" style="font-size:12px">per person</span></div>
+    </div>
+    <div class="row"><span class="time">${esc(r.time)}</span><div class="col" style="min-width:0"><b style="font-size:14px;font-weight:600">${esc(routeLine(r))}</b>${via.length?`<span class="muted" style="font-size:13px">via ${esc(via.join(' · '))}</span>`:''}</div></div>
+    <div class="pills">${tags}</div>
+  </button>`;
+}
+
+function vSignIn() {
+  const showDemo = S.authMode === 'signin' || S.authMode === 'signup';
+  return `<section class="screen auth">
+    <div class="row" style="gap:10px"><div class="logo" style="width:36px;height:36px;border-radius:11px">${svg('car',21,'#fff')}</div><b style="font-size:19px;letter-spacing:-.3px">CoRide</b></div>
+    <div class="col" style="gap:6px">
+      <h1 style="margin:0;font-size:25px;line-height:1.15;font-weight:800;letter-spacing:-.6px">Ride to campus together. Split only the fuel.</h1>
+      <p class="muted sub" style="margin:0;font-size:14px;line-height:1.45">Share empty seats with classmates driving to Şile campus. No commission, ever.</p>
+    </div>
+    ${S.authMode === 'signin' ? `<div class="feats" aria-label="Why CoRide">
+      <div class="feat"><i>${svg('check',18,'#0B6B58',2.4)}</i>Only verified Işık University students</div>
+      <div class="feat"><i>${svg('people',18,'#0B6B58')}</i>Fuel cost split equally, driver included</div>
+      <div class="feat"><i>${svg('search',18,'#0B6B58')}</i>Find rides from your area, at your time</div>
+    </div>` : ''}
+    ${authForm()}
+    ${showDemo ? `<div class="col" style="gap:10px">
+      <div class="or">or</div>
+      <button class="btn ghost" type="button" id="demo" style="height:46px;font-size:15px">${svg('car',19)}Try the demo, no sign-up</button>
+    </div>` : ''}
+    <nav class="doclinks" aria-label="Legal" style="padding:0">
+      <button type="button" class="inline-link" data-sheet="about">About</button><span aria-hidden="true">·</span>
+      <button type="button" class="inline-link" data-sheet="terms">Terms</button><span aria-hidden="true">·</span>
+      <button type="button" class="inline-link" data-sheet="privacy">Privacy</button><span aria-hidden="true">·</span>
+      <button type="button" class="inline-link" data-sheet="contact">Contact</button>
+    </nav>
+  </section>`;
+}
+
+function authForm() {
+  const m = S.authMode, busy = S.busy ? 'disabled' : '';
+  const email = `<label class="field">University e-mail<input class="input" name="email" type="email" autocomplete="email" required value="${esc(S.pendingEmail)}" placeholder="you@isik.edu.tr or @isikun.edu.tr"></label>`;
+  const tabs = `<div class="seg" role="group" aria-label="Account">
+      <button type="button" data-auth="signin" aria-pressed="${m==='signin'}">Sign in</button>
+      <button type="button" data-auth="signup" aria-pressed="${m==='signup'}">Create account</button>
+    </div>`;
+  if (m === 'verify') {
+    return `<div class="col" style="gap:14px;margin-top:auto">
+      <div class="card" style="gap:8px"><b style="font-size:17px">Check your university inbox</b>
+        <span style="font-size:14px;line-height:1.55">We sent a verification link to <b>${esc(S.pendingEmail)}</b>. Open it, then come back and tap the button below.</span>
+        <span class="muted" style="font-size:13px;line-height:1.5">Can't find it? Check the Junk / Quarantine folder of your school Outlook.</span></div>
+      <button class="btn" type="button" id="checkVerified" ${busy}>${S.busy?'Checking…':'I verified my e-mail'}</button>
+      <button class="btn ghost" type="button" id="resend" ${busy}>Send the link again</button>
+      <button class="btn ghost" type="button" id="signout2" style="height:44px;border:none;background:none;color:var(--muted)">Use another account</button>
+    </div>`;
+  }
+  if (m === 'reset') {
+    return `<form id="resetForm" class="col" style="gap:14px;margin-top:auto" novalidate>
+      <b style="font-size:17px">Reset your password</b>
+      ${email}
+      <button class="btn" type="submit" ${busy}>Send reset link</button>
+      <button class="btn ghost" type="button" data-auth="signin" style="height:44px;border:none;background:none;color:var(--muted)">Back to sign in</button>
+    </form>`;
+  }
+  return `<form id="authForm" class="col" style="gap:10px" novalidate>
+    ${tabs}
+    ${m==='signup' ? '<label class="field">Full name<input class="input" name="name" autocomplete="name" required maxlength="40" placeholder="e.g. Deniz Aksoy"></label>' : ''}
+    ${email}
+    <div class="field"><div class="between"><label for="pw">Password</label>${m==='signin' ? '<button type="button" class="mini-link" data-auth="reset">Forgot password?</button>' : ''}</div>
+      <input class="input" id="pw" name="password" type="password" autocomplete="${m==='signup'?'new-password':'current-password'}" required minlength="6" placeholder="${m==='signup'?'At least 6 characters':''}"></div>
+    ${m==='signup' ? `<label class="check" style="font-size:13px;font-weight:500;align-items:flex-start;line-height:1.4;min-height:0"><input type="checkbox" name="agree" style="margin-top:0;flex:none">
+      <span>I am 18 or older and accept the <button type="button" class="inline-link" data-sheet="terms">Terms of Use</button>. I have read the <button type="button" class="inline-link" data-sheet="privacy">Privacy Notice</button>.</span></label>` : ''}
+    <button class="btn" type="submit" ${busy}>${S.busy ? 'Please wait…' : (m==='signup' ? 'Create account' : 'Sign in')}</button>
+  </form>`;
+}
+
+const AUTH_ERR = {
+  'auth/email-already-in-use': 'This e-mail already has an account. Sign in instead.',
+  'auth/invalid-credential': 'Wrong e-mail or password.',
+  'auth/wrong-password': 'Wrong e-mail or password.',
+  'auth/user-not-found': 'Wrong e-mail or password.',
+  'auth/weak-password': 'Password must be at least 6 characters.',
+  'auth/invalid-email': 'Enter a valid e-mail address.',
+  'auth/too-many-requests': 'Too many attempts. Wait a few minutes and try again.',
+  'auth/network-request-failed': 'No connection. Check your internet and try again.'
+};
+const authErr = e => AUTH_ERR[e?.code] || 'Something went wrong. Please try again.';
+const actionSettings = () => ({ url: location.origin + location.pathname });
+
+async function doAuth(form) {
+  const f = new FormData(form);
+  const email = String(f.get('email')||'').trim().toLowerCase();
+  const password = String(f.get('password')||'');
+  const name = String(f.get('name')||'').trim().replace(/\s+/g,' ');
+  const signup = S.authMode === 'signup';
+  S.pendingEmail = email;
+  // Validate first, without re-rendering, so nothing the user typed is lost.
+  if (signup && name.length < 3) return toast('Please enter your full name.');
+  if (!EMAIL_RE.test(email)) return toast('Use your @isik.edu.tr or @isikun.edu.tr e-mail.');
+  if (password.length < 6) return toast('Password must be at least 6 characters.');
+  if (signup && !f.get('agree')) return toast('Please accept the Terms of Use to create an account.');
+  S.busy = true; render();
+  try {
+    if (signup) {
+      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      await updateProfile(cred.user, { displayName: name });
+      await sendEmailVerification(cred.user, actionSettings());
+      S.authMode = 'verify';
+    } else {
+      const cred = await signInWithEmailAndPassword(auth, email, password);
+      if (!cred.user.emailVerified) S.authMode = 'verify';
+    }
+  } catch (e) { toast(authErr(e)); }
+  S.busy = false; render();
+}
+
+async function checkVerified() {
+  const u = auth.currentUser; if (!u) { S.authMode = 'signin'; return render(); }
+  S.busy = true; render();
+  try {
+    await u.reload();
+    if (u.emailVerified) { await u.getIdToken(true); setUser(u); }
+    else toast('Not verified yet. Open the link in your e-mail first.');
+  } catch (e) { toast(authErr(e)); }
+  S.busy = false; render();
+}
+
+function setUser(u) {
+  if (u && u.emailVerified && EMAIL_RE.test(u.email || '')) {
+    S.me = { uid: u.uid, name: u.displayName || u.email.split('@')[0], email: u.email };
+  } else {
+    S.me = null;
+    if (unsub) { unsub(); unsub = null; }
+    S.rides = []; S.loaded = false;
+    if (u && !u.emailVerified) { S.authMode = 'verify'; S.pendingEmail = u.email || ''; }
+  }
+}
+
+function vFind() {
+  const list = S.rides.filter(r => r.dir===S.dir && (S.area==='all' || r.area===S.area));
+  const opts = ['<option value="all">All areas</option>', ...AREA_NAMES.map(a => `<option ${S.area===a?'selected':''}>${esc(a)}</option>`)].join('');
+  let body;
+  if (!S.loaded) body = '<div class="skeleton"></div><div class="skeleton"></div>';
+  else if (S.error) body = `<div class="empty"><b>Can't load rides</b><span>${esc(S.error)}</span></div>`;
+  else if (!list.length) body = `<div class="empty">${svg('car',40,'#9AA3AB',1.6)}<b style="color:var(--ink)">No rides ${S.dir==='to'?'to':'from'} campus yet</b><span>Driving soon? Post the first one and split your fuel cost.</span><button class="btn" style="width:auto;padding:0 22px;height:46px" data-go="post">Post a ride</button></div>`;
+  else body = `<span class="label">${list.length} upcoming ride${list.length>1?'s':''}</span>` + list.map(rideCard).join('');
+  return `<section class="screen">
+    <div class="between"><div class="col"><span class="eyebrow">Hi ${esc(S.me.name.split(' ')[0])}</span><h1 class="h1">Find a ride</h1></div><div class="avatar" style="background:var(--ink);color:#fff" aria-hidden="true">${esc(initials(S.me.name))}</div></div>
+    <div class="seg" role="group" aria-label="Direction">
+      <button data-dir="to" aria-pressed="${S.dir==='to'}">To campus</button>
+      <button data-dir="from" aria-pressed="${S.dir==='from'}">From campus</button>
+    </div>
+    <label class="field" style="flex-direction:row;align-items:center;gap:10px">Area<select class="input" id="area" style="flex:1">${opts}</select></label>
+    <button class="banner" data-go="post">${svg('people',22,'#8A5A0B')}<span style="flex:1">Driving to campus alone? Post your ride and split the fuel.</span>${svg('chev',18,'#8A5A0B')}</button>
+    ${body}
+  </section>${nav('find')}`;
+}
+
+function vDetail() {
+  const r = S.rides.find(x => x.id === S.rideId);
+  if (!r) return `<section class="screen"><div class="row">${backBtn()}</div><div class="empty"><b>This ride is no longer available.</b></div></section>${nav('find')}`;
+  const stops = stopsList(r);
+  const pts = r.dir==='to' ? [r.area, ...stops, CAMPUS] : [CAMPUS, ...stops.slice().reverse(), r.area];
+  const timeline = pts.map((p,i) => `<div class="stop"><div class="rail"><div class="dot ${i===0||i===pts.length-1?'solid':''}"></div>${i<pts.length-1?'<div class="line"></div>':''}</div><div class="txt">${esc(p)}${i===0?` <span class="muted" style="font-weight:600">· ${esc(r.time)}</span>`:''}</div></div>`).join('');
+  const left = seatsLeft(r), mine = isMe(r), joined = iJoined(r), total = totalFuel(r);
+  const passengers = (r.passengers||[]).map(p => `<div class="row"><div class="avatar" style="width:36px;height:36px;font-size:13px">${esc(initials(p.name))}</div><span style="font-weight:600">${esc(p.name)}</span></div>`).join('') || '<span class="muted">No one has joined yet.</span>';
+  let action;
+  if (mine) action = `<button class="btn danger" data-cancel="${esc(r.id)}" ${S.busy?'disabled':''}>Cancel this ride</button>`;
+  else if (joined) action = `<button class="btn ghost" data-leave="${esc(r.id)}" ${S.busy?'disabled':''}>Leave ride</button>`;
+  else if (left<=0) action = `<button class="btn" disabled>Ride is full</button>`;
+  else action = `<button class="btn" data-join="${esc(r.id)}" ${S.busy?'disabled':''}>${S.busy?'Joining…':`Join · ${shareOf(r)} TL`}</button>`;
+  return `<section class="screen">
+    <div class="row">${backBtn()}<h1 class="h1" style="font-size:20px">${esc(fmtDate(r.date))} · ${esc(r.time)}</h1></div>
+    <div class="card" style="gap:0">${timeline}</div>
+    <div class="card">
+      <div class="row"><div class="avatar" style="width:48px;height:48px">${esc(initials(r.driverName))}</div><div class="col" style="flex:1"><b style="font-size:16px">${esc(mine ? 'You' : shortName(r.driverName))}</b><span class="muted" style="font-size:13px">Driver · Işık student</span></div><span class="pill green">${svg('check',12,'currentColor',3)}&nbsp;Student</span></div>
+      <div class="pills">${r.car?`<span class="pill">${esc(r.car)}</span>`:''}<span class="pill">${r.seatsTotal} seat${r.seatsTotal>1?'s':''} offered</span>${r.womenOnly?'<span class="pill plum">Women-only</span>':''}</div>
+      ${r.note?`<p style="margin:0;font-size:14px;line-height:1.5">“${esc(r.note)}”</p>`:''}
+    </div>
+    <div class="card">
+      <span class="label">How the share is calculated</span>
+      <div class="kv"><span>Distance</span><b>≈ ${r.distanceKm} km</b></div>
+      <div class="kv"><span>Car consumption</span><b>${r.consumption} L/100 km</b></div>
+      <div class="kv"><span>Fuel price (${FUEL_NOTE})</span><b>${FUEL_PRICE} TL/L</b></div>
+      <div class="kv"><span>Total fuel ÷ ${r.seatsTotal+1} people</span><b>${Math.round(total)} TL ÷ ${r.seatsTotal+1}</b></div>
+      <div style="height:1px;background:var(--line)"></div>
+      <div class="between"><b>Each person pays</b><b style="font-size:22px">${shareOf(r)} TL</b></div>
+      <span class="muted" style="font-size:12px">Set by the app, not the driver. The driver pays a share too.</span>
+    </div>
+    <div class="card"><span class="label">Passengers (${(r.passengers||[]).length}/${r.seatsTotal})</span>${passengers}</div>
+  </section><div class="foot">${action}</div>`;
+}
+
+function vPost() {
+  const d = S.draft ||= freshDraft();
+  const c = Number(String(d.consumption).replace(',','.')) || 0;
+  const km = AREAS[d.area]; const total = km * c / 100 * FUEL_PRICE; const people = d.seatsTotal + 1;
+  const opts = AREA_NAMES.map(a => `<option ${d.area===a?'selected':''}>${esc(a)}</option>`).join('');
+  return `<section class="screen">
+    <div class="row">${backBtn()}<div class="col"><span class="eyebrow">You drive, others join</span><h1 class="h1">Post a ride</h1></div></div>
+    <div class="seg" role="group" aria-label="Direction">
+      <button type="button" data-ddir="to" aria-pressed="${d.dir==='to'}">To campus</button>
+      <button type="button" data-ddir="from" aria-pressed="${d.dir==='from'}">From campus</button>
+    </div>
+    <div class="card">
+      <label class="field">${d.dir==='to'?'Starting from':'Going to'}<select class="input" data-f="area">${opts}</select></label>
+      <label class="field">Pick-up stops on the way (optional)<input class="input" data-f="stops" maxlength="80" value="${esc(d.stops)}" placeholder="e.g. Mecidiyeköy, Ümraniye"></label>
+      <div class="grid2">
+        <label class="field">Date<input class="input" type="date" data-f="date" min="${today()}" value="${esc(d.date)}"></label>
+        <label class="field">${d.dir==='to'?'Leave at':'Leave campus at'}<input class="input" type="time" data-f="time" value="${esc(d.time)}"></label>
+      </div>
+    </div>
+    <div class="card">
+      <div class="between"><b style="font-size:15px">Free seats</b><div class="stepper"><button type="button" data-seat="-1" aria-label="Fewer seats">−</button><span>${d.seatsTotal}</span><button type="button" data-seat="1" aria-label="More seats">+</button></div></div>
+      <div class="grid2">
+        <label class="field">Consumption (L/100 km)<input class="input" data-f="consumption" inputmode="decimal" value="${esc(d.consumption)}"></label>
+        <label class="field">Car (optional)<input class="input" data-f="car" maxlength="40" value="${esc(d.car)}" placeholder="e.g. Renault Clio"></label>
+      </div>
+      <label class="check"><input type="checkbox" data-f="womenOnly" ${d.womenOnly?'checked':''}>Women-only ride</label>
+      <label class="field">Note for passengers (optional)<textarea class="input" data-f="note" maxlength="120" placeholder="e.g. Meeting at metro exit 2, no smoking">${esc(d.note)}</textarea></label>
+    </div>
+    <div class="share">
+      <div class="between"><span style="font-weight:700">Each person pays</span><b id="share">${Math.round(total/people) || 0} TL</b></div>
+      <span id="formula" style="font-size:13px;line-height:1.45">≈ ${km} km × ${c} L/100 km × ${FUEL_PRICE} TL/L = ${Math.round(total)} TL, split by ${people} (you included)</span>
+    </div>
+  </section><div class="foot"><button class="btn" id="publish" ${S.busy?'disabled':''}>${S.busy?'Publishing…':'Publish ride'}</button></div>`;
+}
+
+function vMine() {
+  const mine = S.rides.filter(r => isMe(r) || iJoined(r));
+  const body = !S.loaded ? '<div class="skeleton"></div>' : mine.length ? mine.map(rideCard).join('') :
+    `<div class="empty">${svg('list',40,'#9AA3AB',1.6)}<b style="color:var(--ink)">No upcoming rides</b><span>Rides you post or join will show up here.</span></div>`;
+  return `<section class="screen"><div class="col"><span class="eyebrow">Upcoming</span><h1 class="h1">My rides</h1></div>${body}</section>${nav('mine')}`;
+}
+
+function vProfile() {
+  const posted = S.rides.filter(isMe).length, joined = S.rides.filter(iJoined).length;
+  return `<section class="screen">
+    <div class="col"><span class="eyebrow">Your account</span><h1 class="h1">Profile</h1></div>
+    <div class="card"><div class="row"><div class="avatar" style="width:56px;height:56px;font-size:18px;background:var(--ink);color:#fff">${esc(initials(S.me.name))}</div><div class="col"><b style="font-size:17px">${esc(S.me.name)}</b><span class="muted" style="font-size:13px">${esc(S.me.email)}</span>${isDemo()?'<span class="pill" style="align-self:flex-start;margin-top:4px;background:var(--amber-soft);color:var(--amber-ink)">Demo account</span>':''}</div></div></div>
+    <div class="grid2"><div class="card" style="gap:2px"><b style="font-size:24px">${posted}</b><span class="muted" style="font-size:13px">rides offered</span></div><div class="card" style="gap:2px"><b style="font-size:24px">${joined}</b><span class="muted" style="font-size:13px">rides joined</span></div></div>
+    <div class="card"><span class="label">How CoRide works</span><span style="font-size:14px;line-height:1.55">Drivers post rides to or from Şile campus. Passengers join with one tap. The app splits only the fuel cost, equally, between everyone in the car, including the driver. No commission, no profit.</span></div>
+    <div class="card" style="gap:2px;padding:8px 16px">
+      ${[['about','About CoRide'],['terms','Terms of Use'],['privacy','Privacy Notice (KVKK)'],['imprint','Imprint'],['contact','Contact & data requests']].map(([k,l]) => `<button type="button" data-sheet="${k}" class="between" style="height:46px;border:none;background:none;padding:0;font-size:15px;font-weight:600;color:var(--ink);border-bottom:1px solid var(--line)">${l}${svg('chev',18,'#4A5560')}</button>`).join('')}
+    </div>
+    <button class="btn ghost" id="signout">${isDemo() ? 'Exit demo' : 'Sign out'}</button>
+    <p class="muted" style="margin:0;font-size:12px;text-align:center">CoRide · student prototype · Team 2, Creative Thinking course</p>
+  </section>${nav('profile')}`;
+}
+
+/* ---------- legal documents & contact (sheets) ---------- */
+const LEGAL_UPDATED = '2 December 2026';
+const CONTROLLER = 'the CoRide project team (Team 2, Creative Thinking course, Işık University students)';
+const CONTACT_PERSON = 'Barış Kavaloğlu (project coordinator)';
+const RETENTION_END = '28 February 2027';
+const sec = (title, body) => `<section><h3>${title}</h3>${body}</section>`;
+const ul = items => `<ul>${items.map(i => `<li>${i}</li>`).join('')}</ul>`;
+const docLinks = (except) => `<div class="doclinks">${[['about','About'],['terms','Terms of Use'],['privacy','Privacy Notice'],['imprint','Imprint'],['contact','Contact']]
+  .filter(([k]) => k !== except).map(([k,l]) => `<button type="button" class="inline-link" data-sheet="${k}">${l}</button>`).join('<span aria-hidden="true">·</span>')}</div>`;
+
+const DOCS = {
+  about: { title: 'About CoRide', body: () => `
+    ${sec('A student project', `<p>CoRide is a non-commercial prototype built by students for the Creative Thinking course at Işık University, for educational purposes. It is <b>not</b> an official service of Işık University, and the university does not operate, endorse or supervise it.</p>`)}
+    ${sec('How it works', `<p>Students who drive to Şile campus post their route and free seats. Classmates join, and everyone in the car shares only the fuel cost. CoRide takes no commission and processes no payments.</p>`)}
+    ${sec('Before you use it', ul([
+      'Read the <button type="button" class="inline-link" data-sheet="terms">Terms of Use</button>. By creating an account you accept them.',
+      'Read the <button type="button" class="inline-link" data-sheet="privacy">Privacy Notice</button> to see what data we process and your rights under Turkish data protection law (KVKK).',
+      'Rides happen between users. CoRide does not check driving licences, insurance or vehicles. In an emergency, call 112.'
+    ]))}
+    ${sec('Demo mode', `<p>The demo account shows sample rides with made-up names. Nothing you do in demo mode is saved or shown to anyone else.</p>`)}` },
+
+  terms: { title: 'Terms of Use', body: () => `
+    <p class="muted">Last updated: ${LEGAL_UPDATED}</p>
+    ${sec('1. About these terms', `<p>These terms apply between you and ${CONTROLLER} ("we") when you use the CoRide web app at coride-isik.web.app ("CoRide"). CoRide is a non-commercial student prototype made for educational purposes. It is not an official Işık University service. By creating an account or using CoRide you accept these terms. If you do not accept them, do not use CoRide.</p>`)}
+    ${sec('2. Who can use CoRide', ul([
+      'You must be at least 18 years old.',
+      'You must be a Işık University student with an active <b>@isik.edu.tr</b> or <b>@isikun.edu.tr</b> e-mail address, and you must verify it.',
+      'You may hold only one account. Keep your password secret; you are responsible for what happens under your account.',
+      'The information you give (name, rides, notes) must be true and must not belong to someone else.'
+    ]))}
+    ${sec('3. Cost sharing only, no commercial transport', ul([
+      'CoRide is only for sharing the fuel cost of a trip the driver is making anyway. It is not a taxi, shuttle or any paid passenger transport service.',
+      'The share shown in the app (distance × consumption × fuel price, divided by everyone in the car, driver included) is the maximum a driver may ask. Drivers must not make a profit, ask for extra fees or offer rides as a business. Paid passenger transport requires official permits that CoRide does not provide.',
+      'Shares are estimates. Distances are approximate and the fuel price is fixed in the app. No payments go through CoRide; passengers and drivers settle between themselves.'
+    ]))}
+    ${sec('4. Drivers', ul([
+      'You must hold a valid driving licence for the vehicle, and the vehicle must have valid compulsory traffic insurance (Zorunlu Mali Sorumluluk Sigortası), registration and inspection.',
+      'You are responsible for driving safely and obeying traffic laws, including seat belts and passenger limits.',
+      'Do not post rides you do not intend to make. If plans change, cancel as early as possible.'
+    ]))}
+    ${sec('5. Passengers', ul([
+      'Check the driver and the car before getting in. Meet in public places and tell someone about your trip.',
+      'Be on time, respect the driver\'s rules and pay only the share shown in the app.',
+      'If you cannot come, leave the ride in the app as early as possible.'
+    ]))}
+    ${sec('6. Things you must not do', ul([
+      'Harass, threaten, insult or discriminate against anyone.',
+      'Post illegal, misleading, offensive or advertising content, or other people\'s personal data.',
+      'Misuse a women-only ride, impersonate someone, or try to break, overload or bypass the app\'s security.'
+    ]))}
+    ${sec('7. Our role', `<p>CoRide only helps students find each other. We are not a party to any ride or any arrangement between users. Apart from checking that your university e-mail address is verified, we do not check users\' identity, driving licences, insurance, vehicles or behaviour.</p>`)}
+    ${sec('8. Liability', `<p>CoRide is a prototype provided "as is", without any guarantee that it works without errors or interruptions or that a posted ride will take place. To the extent permitted by Turkish law, the project team is not liable for damage arising from rides, from the conduct of users, or from the use of CoRide. Nothing in these terms limits liability for damage caused intentionally or by gross negligence (Turkish Code of Obligations, Article 115), or any liability that cannot be excluded by law.</p>`)}
+    ${sec('9. Removing content and accounts', `<p>We may remove rides or suspend accounts that break these terms or the law. You may stop using CoRide at any time and ask us to delete your account through the <button type="button" class="inline-link" data-sheet="contact">Contact</button> form.</p>`)}
+    ${sec('10. End of the project and changes', `<p>CoRide may be changed, paused or shut down at any time, and will end with the project. All data will be deleted by ${RETENTION_END} at the latest. We may update these terms; the date at the top shows the latest version.</p>`)}
+    ${sec('11. Law and disputes', `<p>These terms are governed by the laws of the Republic of Türkiye. The courts and enforcement offices of Istanbul have jurisdiction over disputes, without prejudice to any mandatory rights you have by law.</p>`)}
+    ${sec('12. Contact', `<p>Questions or complaints: use the <button type="button" class="inline-link" data-sheet="contact">Contact</button> form.</p>`)}` },
+
+  privacy: { title: 'Privacy Notice', body: () => `
+    <p class="muted">Information notice under Article 10 of the Turkish Personal Data Protection Law No. 6698 (KVKK). Last updated: ${LEGAL_UPDATED}</p>
+    ${sec('1. Data controller', `<p>The data controller is ${CONTROLLER}. Contact person: ${CONTACT_PERSON}. You can reach us through the <button type="button" class="inline-link" data-sheet="contact">Contact</button> form in the app. Işık University is not the data controller.</p>`)}
+    ${sec('2. What data we process', ul([
+      '<b>Account:</b> your full name, university e-mail address, password (stored by Google Firebase only as a one-way hash; we never see it), e-mail verification status, and when the account was created and last signed in.',
+      '<b>Rides:</b> rides you post (direction, district, pick-up stops, date and time, free seats, car model, fuel consumption, women-only setting, note) and rides you join. Your name is shown on these rides.',
+      '<b>Requests:</b> the name, e-mail address and message you send through the Contact form.',
+      '<b>Technical data:</b> IP address and browser/device information, processed by Google Firebase to sign you in securely, and by the services that deliver the page\'s fonts (Google Fonts) and QR code script (cdnjs/Cloudflare).',
+      'We do not ask for, and you should not enter, sensitive personal data such as health information, religion or ID numbers. We do not use analytics or advertising cookies.'
+    ]))}
+    ${sec('3. Why we process it and on what legal basis', ul([
+      'To create and manage your account, check that you are a Işık student, and let you post, find and join rides and see the cost share. Legal basis: processing is necessary for the establishment and performance of the contract with you (the Terms of Use), KVKK Article 5(2)(c).',
+      'To keep CoRide secure, prevent misuse and answer complaints or requests. Legal basis: our legitimate interest, without harming your fundamental rights and freedoms, KVKK Article 5(2)(f); and the establishment, exercise or protection of a right, KVKK Article 5(2)(e).',
+      'To answer lawful requests from authorities. Legal basis: compliance with a legal obligation, KVKK Article 5(2)(ç).'
+    ]))}
+    ${sec('4. How we collect it', `<p>Electronically: you enter it in the CoRide web app (sign-up, posting or joining rides, the Contact form), and some technical data is created automatically when you use the app.</p>`)}
+    ${sec('5. Who receives it', ul([
+      '<b>Other verified students:</b> when signed in, they can see the rides you post or join and your name on them. Your e-mail address is not shown to other users.',
+      '<b>Google (Firebase):</b> our service provider for sign-in, database and hosting. It processes data on our behalf.',
+      '<b>Public authorities and courts:</b> only when required by law.'
+    ]))}
+    ${sec('6. Transfer abroad', `<p>Firebase stores the CoRide database on Google servers in Frankfurt, Germany (EU). Sign-in and hosting services may process data in other countries where Google operates, including the United States. This is a transfer of personal data abroad within the meaning of KVKK Article 9, made to run the service described here.</p>`)}
+    ${sec('7. How long we keep it', `<p>We keep your data while your account exists or until you ask us to delete it. Because CoRide is a course project, all account, ride and request data will be deleted by ${RETENTION_END} at the latest.</p>`)}
+    ${sec('8. Your rights (KVKK Article 11)', `<p>You have the right to:</p>${ul([
+      'learn whether your personal data is processed, and request information about it;',
+      'learn the purpose of processing and whether it is used for that purpose;',
+      'know the third parties, in Türkiye or abroad, to whom it is transferred;',
+      'ask for incomplete or inaccurate data to be corrected;',
+      'ask for your data to be deleted or destroyed under the conditions of KVKK Article 7;',
+      'ask for corrections or deletions to be notified to the third parties it was transferred to;',
+      'object to a result against you that arises solely from automated analysis of your data;',
+      'claim compensation if you suffer damage because your data was processed unlawfully.'
+    ])}<p>To use these rights, choose a data request in the <button type="button" class="inline-link" data-sheet="contact">Contact</button> form. We will answer free of charge as soon as possible and within 30 days at the latest (KVKK Article 13). If you are not satisfied with our answer, you can complain to the Personal Data Protection Board (KVKK Kurulu) under Article 14.</p>`)}
+    ${sec('9. Storage on your device', `<p>To keep you signed in, Google Firebase stores a sign-in token in your browser's local storage (IndexedDB). This is strictly necessary for the app to work. We do not use tracking or advertising cookies.</p>`)}` },
+
+  imprint: { title: 'Imprint', body: () => `
+    <p class="muted">Provider information under Article 3 of Turkish Law No. 5651</p>
+    ${sec('Service', `<p>CoRide, a non-commercial student carpool prototype<br>Web address: coride-isik.web.app</p>`)}
+    ${sec('Content provider', `<p>CoRide project team (Team 2), students of the Creative Thinking course, Işık University, Şile, Istanbul.<br>Responsible person: ${CONTACT_PERSON}.<br>Contact: the <button type="button" class="inline-link" data-sheet="contact">Contact</button> form in the app.</p>`)}
+    ${sec('Hosting provider', `<p>Google Firebase Hosting and Cloud Firestore (Google).</p>`)}
+    ${sec('Note', `<p>CoRide is not an official service of Işık University. Işık University's name is used only to describe the course and the students the app is for.</p>`)}` },
+
+  contact: { title: 'Contact & data requests', body: () => `
+    <p>Questions, complaints, reports about a ride or user, or a request about your personal data under KVKK. We answer data requests within 30 days at the latest.</p>
+    <form id="contactForm" class="col" style="gap:10px" novalidate>
+      <label class="field">Topic<select class="input" name="type">
+        <option value="question">Question or feedback</option>
+        <option value="report">Report a ride or user</option>
+        <option value="access">Data request: access my data</option>
+        <option value="correction">Data request: correct my data</option>
+        <option value="deletion">Data request: delete my account and data</option>
+        <option value="objection">Data request: other KVKK right</option>
+      </select></label>
+      <label class="field">Full name<input class="input" name="name" maxlength="60" autocomplete="name" value="${esc(S.me && !isDemo() ? S.me.name : '')}"></label>
+      <label class="field">E-mail for our reply<input class="input" name="email" type="email" maxlength="100" autocomplete="email" value="${esc(S.me && !isDemo() ? S.me.email : S.pendingEmail)}"></label>
+      <label class="field">Message<textarea class="input" name="message" maxlength="2000" style="height:110px" placeholder="For data requests, say what you want us to do. We may ask you to confirm your identity."></textarea></label>
+      <button class="btn" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Sending…' : 'Send'}</button>
+      <p class="muted" style="margin:0;font-size:12px">We use what you send only to answer you. See the <button type="button" class="inline-link" data-sheet="privacy">Privacy Notice</button>.</p>
+    </form>` }
+};
+
+async function sendContact(form) {
+  const f = new FormData(form);
+  const data = {
+    type: String(f.get('type')||'question'),
+    name: String(f.get('name')||'').trim().replace(/\s+/g,' '),
+    email: String(f.get('email')||'').trim(),
+    message: String(f.get('message')||'').trim()
+  };
+  if (data.name.length < 2) return toast('Please enter your name.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) return toast('Please enter a valid e-mail address.');
+  if (data.message.length < 5) return toast('Please write a short message.');
+  S.busy = true; render();
+  try {
+    await addDoc(collection(db, 'requests'), { ...data, uid: (!isDemo() && auth.currentUser?.uid) || null, createdAt: serverTimestamp() });
+    S.sheet = null; toast('Thanks! Your message was sent.');
+  } catch (e) { toast('Could not send. Check your connection and try again.'); }
+  S.busy = false; render();
+}
+
+function vSheet() {
+  const d = DOCS[S.sheet] || DOCS.about;
+  return `<div class="sheet-wrap" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <button class="sheet-backdrop" data-closesheet="1" aria-label="Close" tabindex="-1"></button>
+    <div class="sheet">
+      <div class="sheet-head"><h2 id="sheetTitle">${d.title}</h2><button class="iconbtn" data-closesheet="1" aria-label="Close">${svg('x',20)}</button></div>
+      <div class="sheet-body">${d.body()}${docLinks(S.sheet)}</div>
+      ${S.sheet === 'contact' ? '' : '<div class="sheet-foot"><button class="btn" data-closesheet="1">Close</button></div>'}
+    </div>
+  </div>`;
+}
+
+/* ---------- render + events ---------- */
+function render() {
+  let html;
+  if (!S.authReady) html = `<section class="screen" style="align-items:center;justify-content:center"><div class="logo">${svg('car',24,'#fff')}</div></section>`;
+  else if (!S.me) html = vSignIn();
+  else {
+    subscribe();
+    const views = { find:vFind, detail:vDetail, post:vPost, mine:vMine, profile:vProfile };
+    html = (isDemo() ? `<div class="demobar" role="status">${svg('info',18)}<span>Demo mode · sample data, nothing is saved</span><button type="button" id="exitDemo">Exit</button></div>` : '') + (views[S.screen] || vFind)();
+  }
+  if (S.sheet) html += vSheet();
+  const keep = $app.querySelector('.toast');
+  $app.innerHTML = html;
+  if (keep) $app.appendChild(keep);
+  if (S.sheet) $app.querySelector('.sheet .iconbtn')?.focus();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.sheet) { S.sheet = null; render(); } });
+
+$app.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (e.target.id === 'authForm') return doAuth(e.target);
+  if (e.target.id === 'contactForm') return sendContact(e.target);
+  if (e.target.id === 'resetForm') {
+    const email = String(new FormData(e.target).get('email')||'').trim().toLowerCase();
+    S.pendingEmail = email;
+    if (!EMAIL_RE.test(email)) return toast('Use your @isik.edu.tr or @isikun.edu.tr e-mail.');
+    try { await sendPasswordResetEmail(auth, email, actionSettings()); toast('If an account exists, a reset link is on its way.'); S.authMode = 'signin'; render(); }
+    catch (err) { toast(authErr(err)); }
+  }
+});
+$app.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  const ds = t.dataset;
+  if (ds.sheet) { S.sheet = ds.sheet; return render(); }
+  if (ds.closesheet) { S.sheet = null; return render(); }
+  if (t.id === 'demo') return startDemo();
+  if (t.id === 'exitDemo') return exitDemo();
+  if (ds.auth) { S.authMode = ds.auth; return render(); }
+  if (t.id === 'checkVerified') return checkVerified();
+  if (t.id === 'resend') {
+    if (!auth.currentUser) return;
+    sendEmailVerification(auth.currentUser, actionSettings()).then(() => toast('Link sent again.')).catch(err => toast(authErr(err)));
+    return;
+  }
+  if (t.id === 'signout2') { signOut(auth); S.authMode = 'signin'; return render(); }
+  if (ds.back) return goBack();
+  if (ds.go) return ds.go === S.screen ? render() : go(ds.go);
+  if (ds.dir) { S.dir = ds.dir; return render(); }
+  if (ds.ride) return go('detail', { rideId: ds.ride, back: S.screen });
+  if (ds.join) return join(ds.join);
+  if (ds.leave) return leave(ds.leave);
+  if (ds.cancel) { if (confirmCancel(t)) cancelRide(ds.cancel); return; }
+  if (ds.ddir) { S.draft.dir = ds.ddir; return render(); }
+  if (ds.seat) { S.draft.seatsTotal = Math.min(4, Math.max(1, S.draft.seatsTotal + Number(ds.seat))); return render(); }
+  if (t.id === 'publish') return publish();
+  if (t.id === 'signout' && isDemo()) return exitDemo();
+  if (t.id === 'signout') { signOut(auth); S.authMode = 'signin'; S.screen = 'find'; history.replaceState({ screen:'find', depth:0 }, ''); return; }
+});
+// Two-tap confirm instead of a blocking dialog.
+function confirmCancel(btn) { if (btn.dataset.armed) return true; btn.dataset.armed = '1'; btn.textContent = 'Tap again to cancel the ride'; setTimeout(()=>{ if (btn.isConnected) { delete btn.dataset.armed; btn.textContent='Cancel this ride'; } }, 3000); return false; }
+$app.addEventListener('change', e => {
+  if (e.target.id === 'area') { S.area = e.target.value; return render(); }
+  const f = e.target.dataset.f; if (!f || !S.draft) return;
+  S.draft[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+  if (f === 'area') render();
+});
+$app.addEventListener('input', e => {
+  const f = e.target.dataset.f; if (!f || !S.draft || e.target.type==='checkbox') return;
+  S.draft[f] = e.target.value;
+  if (f === 'consumption') {
+    const c = Number(String(S.draft.consumption).replace(',','.')) || 0, km = AREAS[S.draft.area], total = km*c/100*FUEL_PRICE, people = S.draft.seatsTotal+1;
+    document.getElementById('share').textContent = `${Math.round(total/people)} TL`;
+    document.getElementById('formula').textContent = `≈ ${km} km × ${c} L/100 km × ${FUEL_PRICE} TL/L = ${Math.round(total)} TL, split by ${people} (you included)`;
+  }
+});
+
+render();
+onAuthStateChanged(auth, u => { S.authReady = true; if (isDemo() && !u) return render(); setUser(u); render(); });
+
+window.addEventListener('load', () => {
+  const box = document.getElementById('qr');
+  if (window.QRCode && box && getComputedStyle(box.parentElement).display !== 'none') new QRCode(box, { text: location.origin + location.pathname, width: 280, height: 280, colorDark: '#15202B', colorLight: '#FFFFFF' });
+});
+</script>
+</body>
+</html>

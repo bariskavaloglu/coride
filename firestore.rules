@@ -1,0 +1,103 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Signed in with a VERIFIED Işık University e-mail.
+    function isStudent() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower().matches('^[^@ ]+@(isik|isikun)[.]edu[.]tr$');
+    }
+
+    match /rides/{rideId} {
+      allow read: if isStudent();
+
+      allow create: if isStudent()
+        && validRide(request.resource.data)
+        && request.resource.data.driverUid == request.auth.uid
+        && request.resource.data.passengers.size() == 0
+        && request.resource.data.passengerUids.size() == 0
+        && request.resource.data.cancelled == false
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isStudent()
+        && resource.data.cancelled == false
+        && (isJoin() || isLeave() || isCancel());
+
+      allow delete: if false;
+
+      // A student adds only themselves, never above the seat count, never to their own ride.
+      function isJoin() {
+        let before = resource.data;
+        let after = request.resource.data;
+        return after.diff(before).affectedKeys().hasOnly(['passengers', 'passengerUids'])
+          && !(request.auth.uid in before.passengerUids)
+          && request.auth.uid != before.driverUid
+          && after.passengerUids == before.passengerUids.concat([request.auth.uid])
+          && after.passengerUids.size() <= before.seatsTotal
+          && after.passengers.size() == after.passengerUids.size();
+      }
+
+      // A student removes only themselves.
+      function isLeave() {
+        let before = resource.data;
+        let after = request.resource.data;
+        return after.diff(before).affectedKeys().hasOnly(['passengers', 'passengerUids'])
+          && request.auth.uid in before.passengerUids
+          && !(request.auth.uid in after.passengerUids)
+          && after.passengerUids.size() == before.passengerUids.size() - 1
+          && after.passengerUids.toSet().difference(before.passengerUids.toSet()).size() == 0
+          && after.passengers.size() == after.passengerUids.size();
+      }
+
+      // Only the driver can cancel.
+      function isCancel() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cancelled'])
+          && request.resource.data.cancelled == true
+          && request.auth.uid == resource.data.driverUid;
+      }
+    }
+
+    function validRide(d) {
+      let keys = ['driverUid','driverName','dir','area','stops','date','time','seatsTotal',
+                  'consumption','distanceKm','car','womenOnly','note','passengers','passengerUids',
+                  'cancelled','createdAt'];
+      return d.keys().hasOnly(keys) && d.keys().hasAll(keys)
+        && d.driverUid is string
+        && d.driverName is string && d.driverName.size() >= 2 && d.driverName.size() <= 60
+        && d.dir in ['to', 'from']
+        && d.area is string && d.area.size() <= 30
+        && d.stops is string && d.stops.size() <= 80
+        && d.date is string && d.date.matches('^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$')
+        && d.time is string && d.time.matches('^[0-2][0-9]:[0-5][0-9]$')
+        && d.seatsTotal is int && d.seatsTotal >= 1 && d.seatsTotal <= 4
+        && d.consumption is number && d.consumption >= 3 && d.consumption <= 15
+        && d.distanceKm is number && d.distanceKm > 0 && d.distanceKm <= 150
+        && d.car is string && d.car.size() <= 40
+        && d.womenOnly is bool
+        && d.note is string && d.note.size() <= 120
+        && d.passengers is list
+        && d.passengerUids is list
+        && d.cancelled is bool;
+    }
+
+    // Contact form & KVKK data requests: anyone may send one; nobody can read them from the app.
+    // The team reads them in the Firebase console.
+    match /requests/{requestId} {
+      allow create: if request.resource.data.keys().hasOnly(['type','name','email','message','uid','createdAt'])
+        && request.resource.data.keys().hasAll(['type','name','email','message','uid','createdAt'])
+        && request.resource.data.type in ['question','report','access','correction','deletion','objection']
+        && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60
+        && request.resource.data.email is string && request.resource.data.email.size() <= 100
+        && request.resource.data.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
+        && request.resource.data.message is string && request.resource.data.message.size() >= 5 && request.resource.data.message.size() <= 2000
+        && (request.resource.data.uid == null || (request.auth != null && request.resource.data.uid == request.auth.uid))
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
